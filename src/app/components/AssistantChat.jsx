@@ -5,9 +5,9 @@ import Link from 'next/link';
 import { HiOutlinePlus, HiOutlineSparkles } from 'react-icons/hi2';
 
 const defaultSuggestions = [
-  'Tom tat bai viet moi nhat tren blog',
-  'Cho minh biet chu de noi bat cua KP23',
-  'Tim bai viet lien quan den moi truong',
+  'Tóm tắt bài viết mới nhất trên blog',
+  'Cho mình biết chủ đề nổi bật của KP23',
+  'Tìm bài viết liên quan đến môi trường',
 ];
 
 function formatTime(value) {
@@ -31,7 +31,7 @@ function CitationList({ citations = [] }) {
   return (
     <div className='mt-3 rounded-2xl border border-emerald-100 bg-emerald-50/70 p-3 text-xs text-slate-600'>
       <p className='font-semibold uppercase tracking-[0.2em] text-emerald-700'>
-        Nguon tham chieu
+        Nguồn tham chiếu
       </p>
       <div className='mt-2 space-y-2'>
         {citations.map((citation, index) => {
@@ -119,7 +119,7 @@ export default function AssistantChat() {
       const payload = await response.json();
 
       if (!response.ok) {
-        throw new Error(payload.error || 'Khong the tai danh sach hoi thoai.');
+        throw new Error(payload.error || 'Không thể tải danh sách hội thoại.');
       }
 
       const list = payload.conversations || [];
@@ -155,7 +155,7 @@ export default function AssistantChat() {
       const payload = await response.json();
 
       if (!response.ok) {
-        throw new Error(payload.error || 'Khong the tai hoi thoai.');
+        throw new Error(payload.error || 'Không thể tải hội thoại.');
       }
 
       setMessages(payload.conversation?.messages || []);
@@ -179,7 +179,7 @@ export default function AssistantChat() {
     const payload = await response.json();
 
     if (!response.ok) {
-      throw new Error(payload.error || 'Khong the tao hoi thoai moi.');
+      throw new Error(payload.error || 'Không thể tạo hội thoại mới.');
     }
 
     const conversation = payload.conversation;
@@ -251,7 +251,7 @@ export default function AssistantChat() {
 
       if (!response.ok || !response.body) {
         const payload = await response.json().catch(() => ({}));
-        throw new Error(payload.error || 'Khong the nhan phan hoi tu AI.');
+        throw new Error(payload.error || 'Không thể nhận phản hồi từ AI.');
       }
 
       const headerConversationId = response.headers.get('X-Conversation-Id');
@@ -304,10 +304,10 @@ export default function AssistantChat() {
             KP23 Assistant
           </p>
           <h1 className='mt-2 text-2xl font-semibold text-slate-900'>
-            Chatbot noi bo
+            Chatbot nội bộ
           </h1>
           <p className='mt-2 text-sm leading-6 text-slate-600'>
-            Tra loi dua tren knowledge base, co nho ngu canh va streaming response.
+            Trả lời dựa trên knowledge base, có nhớ ngữ cảnh và streaming response.
           </p>
           <button
             type='button'
@@ -315,16 +315,16 @@ export default function AssistantChat() {
             className='mt-4 inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800'
           >
             <HiOutlinePlus className='h-4 w-4' />
-            Cuoc tro chuyen moi
+            Cuộc trò chuyện mới
           </button>
         </div>
 
         <div className='max-h-[520px] space-y-2 overflow-y-auto p-3'>
           {isLoadingList ? (
-            <p className='px-3 py-6 text-sm text-slate-500'>Dang tai hoi thoai...</p>
+            <p className='px-3 py-6 text-sm text-slate-500'>Đang tải hội thoại...</p>
           ) : conversations.length === 0 ? (
             <p className='px-3 py-6 text-sm text-slate-500'>
-              Chua co hoi thoai nao. Hay bat dau bang mot cau hoi moi.
+              Chưa có hội thoại nào. Hãy bắt đầu bằng một câu hỏi mới.
             </p>
           ) : (
             conversations.map((conversation) => (
@@ -340,7 +340,7 @@ export default function AssistantChat() {
               >
                 <p className='line-clamp-1 text-sm font-semibold'>{conversation.title}</p>
                 <p className='mt-1 line-clamp-2 text-xs leading-5 text-slate-500'>
-                  {conversation.preview || 'Chua co tin nhan'}
+                  {conversation.preview || 'Chưa có tin nhắn'}
                 </p>
                 <p className='mt-2 text-[11px] uppercase tracking-[0.2em] text-slate-400'>
                   {formatTime(conversation.lastMessageAt)}
@@ -359,10 +359,10 @@ export default function AssistantChat() {
             </div>
             <div>
               <p className='text-sm font-semibold text-slate-900'>
-                Tro ly AI cho user cua KP23&apos;s Blog
+                Trợ lý AI cho user của KP23&apos;s Blog
               </p>
               <p className='text-xs text-slate-500'>
-                Chi tra loi dua tren tai lieu duoc cung cap
+                Chỉ trả lời dựa trên tài liệu được cung cấp
               </p>
             </div>
           </div>
@@ -377,26 +377,26 @@ export default function AssistantChat() {
 
           {isLoadingConversation ? (
             <div className='rounded-2xl border border-slate-200 bg-white px-4 py-6 text-sm text-slate-500'>
-              Dang tai noi dung hoi thoai...
+              Đang tải nội dung hội thoại...
             </div>
           ) : messages.length === 0 ? (
             <div className='grid gap-4 lg:grid-cols-[1.2fr_0.8fr]'>
               <div className='rounded-[28px] border border-white/70 bg-white px-5 py-6 shadow-sm'>
                 <p className='text-sm font-semibold uppercase tracking-[0.3em] text-emerald-700'>
-                  Cach hoat dong
+                  Cách hoạt động
                 </p>
                 <h2 className='mt-3 text-3xl font-semibold leading-tight text-slate-900'>
-                  Hoi dap tu knowledge base, co bo nho va co streaming
+                  Hỏi đáp từ knowledge base, có bộ nhớ và có streaming
                 </h2>
                 <p className='mt-4 text-sm leading-7 text-slate-600'>
-                  Chatbot nay chi duoc phep tong hop tu tai lieu blog hoac du lieu trong
-                  Chroma. Neu knowledge base chua co thong tin, he thong se tra loi
-                  rang khong du can cu thay vi tu suy doan.
+                  Chatbot này chỉ được phép tổng hợp từ tài liệu blog hoặc dữ liệu trong
+                  Chroma. Nếu knowledge base chưa có thông tin, hệ thống sẽ trả lời
+                  rằng không đủ căn cứ thay vì tự suy đoán.
                 </p>
               </div>
 
               <div className='rounded-[28px] border border-emerald-100 bg-[linear-gradient(160deg,_rgba(16,185,129,0.08),_rgba(255,255,255,1))] p-5'>
-                <p className='text-sm font-semibold text-slate-900'>Goi y cau hoi</p>
+                <p className='text-sm font-semibold text-slate-900'>Gợi ý câu hỏi</p>
                 <div className='mt-4 space-y-3'>
                   {defaultSuggestions.map((suggestion) => (
                     <button
@@ -417,7 +417,7 @@ export default function AssistantChat() {
 
           {isStreaming && streamingId ? (
             <p className='text-xs uppercase tracking-[0.25em] text-emerald-700'>
-              Dang streaming phan hoi...
+              Đang streaming phản hồi...
             </p>
           ) : null}
 
@@ -435,20 +435,20 @@ export default function AssistantChat() {
             <textarea
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
-              placeholder='Nhap cau hoi ve noi dung blog, tai lieu hoac knowledge base...'
+              placeholder='Nhập câu hỏi về nội dung blog, tài liệu hoặc knowledge base...'
               rows={3}
               className='w-full resize-none border-0 bg-transparent px-2 py-2 text-sm leading-7 text-slate-800 outline-none placeholder:text-slate-400'
             />
             <div className='mt-3 flex items-center justify-between gap-3'>
               <p className='text-xs text-slate-400'>
-                Khong bia thong tin. Neu khong co du lieu, chatbot se noi ro.
+                Không bịa thông tin. Nếu không có dữ liệu, chatbot sẽ nói rõ.
               </p>
               <button
                 type='submit'
                 disabled={isStreaming || !draft.trim()}
                 className='rounded-full bg-gradient-to-r from-emerald-600 to-teal-500 px-5 py-2.5 text-sm font-medium text-white shadow-lg shadow-emerald-500/20 transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60'
               >
-                {isStreaming ? 'Dang gui...' : 'Gui'}
+                {isStreaming ? 'Đang gửi...' : 'Gửi'}
               </button>
             </div>
           </form>

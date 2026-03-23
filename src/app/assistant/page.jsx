@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = {
   title: "AI Assistant | KP23's Blog",
   description:
-    "Tro ly AI noi bo cua KP23's Blog su dung RAG, streaming va conversation memory.",
+    "Trợ lý AI nội bộ của KP23's Blog sử dụng RAG, streaming và conversation memory.",
 };
 
 export default function AssistantPage() {
