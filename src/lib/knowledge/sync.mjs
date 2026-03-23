@@ -12,6 +12,7 @@ import path from 'node:path';
 import mammoth from 'mammoth';
 import { PDFParse } from 'pdf-parse';
 import { ChromaClient, IncludeEnum } from 'chromadb';
+import { manualEmbeddingFunction } from '../chat/chroma-embedding.js';
 
 export const SUPPORTED_EXTENSIONS = new Set(['.pdf', '.docx', '.txt']);
 export const DEFAULT_ROOT = 'knowledge-base';
@@ -148,6 +149,7 @@ async function getCollection(collectionName) {
   const client = createChromaClient();
   return client.getOrCreateCollection({
     name: resolvedCollectionName,
+    embeddingFunction: manualEmbeddingFunction,
   });
 }
 
@@ -646,6 +648,7 @@ export async function syncKnowledgeBase(options = {}) {
 
   const collection = await client.getOrCreateCollection({
     name: collectionName,
+    embeddingFunction: manualEmbeddingFunction,
     metadata: {
       project: 'KP23 Blog',
       importedFrom: ensureTrailingSlash(

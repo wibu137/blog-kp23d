@@ -1,4 +1,5 @@
 import { ChromaClient, IncludeEnum } from 'chromadb';
+import { manualEmbeddingFunction } from './chroma-embedding.js';
 
 function getChromaHeaders() {
   const apiKey = process.env.CHROMA_API_KEY;
@@ -67,6 +68,7 @@ export async function getChromaCollection() {
   const client = createChromaClient();
   return client.getOrCreateCollection({
     name: process.env.CHROMA_COLLECTION_NAME,
+    embeddingFunction: manualEmbeddingFunction,
   });
 }
 
