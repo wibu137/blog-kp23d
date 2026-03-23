@@ -1,5 +1,5 @@
 import { ChromaClient, IncludeEnum } from 'chromadb';
-import { manualEmbeddingFunction } from './chroma-embedding.js';
+import { manualEmbeddingFunction } from './chroma-embedding.mjs';
 
 function getChromaHeaders() {
   const apiKey = process.env.CHROMA_API_KEY;
@@ -25,12 +25,25 @@ function getChromaHeaders() {
 }
 
 function getChromaClientConfig() {
-  const path = process.env.CHROMA_PATH || process.env.CHROMA_URL;
   const headers = getChromaHeaders();
+  const chromaUrl = process.env.CHROMA_URL;
 
-  if (path) {
+  if (chromaUrl) {
+    const url = new URL(chromaUrl);
+
     return {
-      path,
+      host: url.hostname,
+      port: Number(url.port || (url.protocol === 'https:' ? 443 : 80)),
+      ssl: url.protocol === 'https:',
+      headers,
+      tenant: process.env.CHROMA_TENANT,
+      database: process.env.CHROMA_DATABASE,
+    };
+  }
+
+  if (process.env.CHROMA_PATH) {
+    return {
+      path: process.env.CHROMA_PATH,
       headers,
       tenant: process.env.CHROMA_TENANT,
       database: process.env.CHROMA_DATABASE,

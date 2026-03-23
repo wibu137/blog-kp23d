@@ -16,6 +16,14 @@ CHROMA_API_KEY=
 CHROMA_AUTH_HEADER=
 ```
 
+Ban cung co the dung:
+
+```env
+CHROMA_HOST=localhost
+CHROMA_PORT=8000
+CHROMA_SSL=false
+```
+
 ## Behavior
 
 - Requires Clerk login.

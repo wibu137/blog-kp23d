@@ -12,7 +12,7 @@ import path from 'node:path';
 import mammoth from 'mammoth';
 import { PDFParse } from 'pdf-parse';
 import { ChromaClient, IncludeEnum } from 'chromadb';
-import { manualEmbeddingFunction } from '../chat/chroma-embedding.js';
+import { manualEmbeddingFunction } from '../chat/chroma-embedding.mjs';
 
 export const SUPPORTED_EXTENSIONS = new Set(['.pdf', '.docx', '.txt']);
 export const DEFAULT_ROOT = 'knowledge-base';
@@ -117,12 +117,25 @@ export function isChromaConfigured(collectionName) {
 }
 
 function createChromaClient() {
-  const chromaPath = process.env.CHROMA_PATH || process.env.CHROMA_URL;
   const headers = getChromaHeaders();
+  const chromaUrl = process.env.CHROMA_URL;
 
-  if (chromaPath) {
+  if (chromaUrl) {
+    const url = new URL(chromaUrl);
+
     return new ChromaClient({
-      path: chromaPath,
+      host: url.hostname,
+      port: Number(url.port || (url.protocol === 'https:' ? 443 : 80)),
+      ssl: url.protocol === 'https:',
+      headers,
+      tenant: process.env.CHROMA_TENANT,
+      database: process.env.CHROMA_DATABASE,
+    });
+  }
+
+  if (process.env.CHROMA_PATH) {
+    return new ChromaClient({
+      path: process.env.CHROMA_PATH,
       headers,
       tenant: process.env.CHROMA_TENANT,
       database: process.env.CHROMA_DATABASE,
