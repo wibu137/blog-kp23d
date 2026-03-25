@@ -1,4 +1,4 @@
-import { requireAssistantUser } from '../../../../lib/chat/auth';
+import { getAssistantSession } from '../../../../lib/chat/auth';
 import {
   buildLongTermMemory,
   buildShortTermMemory,
@@ -20,52 +20,92 @@ function jsonError(message, status) {
 
 export async function POST(req) {
   try {
-    const { clerkId, role, dbUser } = await requireAssistantUser();
     const body = await req.json();
+    const { clerkId, role, dbUser, isGuest } = await getAssistantSession();
     const content = normalizeWhitespace(body?.message || '');
+    const guestMessages = Array.isArray(body?.messages)
+      ? body.messages
+          .filter(
+            (message) =>
+              message &&
+              ['user', 'assistant'].includes(message.role) &&
+              typeof message.content === 'string'
+          )
+          .map((message) => ({
+            role: message.role,
+            content: normalizeWhitespace(message.content),
+            citations: Array.isArray(message.citations) ? message.citations : [],
+            createdAt: message.createdAt ? new Date(message.createdAt) : new Date(),
+          }))
+          .filter((message) => message.content)
+      : [];
 
     if (!content) {
       return jsonError('Message is required', 400);
     }
 
-    let conversation = body?.conversationId
-      ? await Conversation.findOne({ _id: body.conversationId, clerkId })
-      : null;
+    let conversation = null;
+    let shortTermMemory = '';
+    let longTermMemory = '';
 
-    if (!conversation) {
-      conversation = await Conversation.create({
-        clerkId,
-        title: createConversationTitle(content),
-        memory: {
-          shortTerm: '',
-          longTerm: buildLongTermMemory(dbUser),
-        },
-        lastMessageAt: new Date(),
+    if (!isGuest) {
+      conversation = body?.conversationId
+        ? await Conversation.findOne({ _id: body.conversationId, clerkId })
+        : null;
+
+      if (!conversation) {
+        conversation = await Conversation.create({
+          clerkId,
+          title: createConversationTitle(content),
+          memory: {
+            shortTerm: '',
+            longTerm: buildLongTermMemory(dbUser),
+          },
+          lastMessageAt: new Date(),
+        });
+      }
+
+      conversation.messages.push({
+        role: 'user',
+        content,
+        citations: [],
+        createdAt: new Date(),
       });
+
+      conversation.memory.longTerm = buildLongTermMemory(dbUser);
+      conversation.memory.shortTerm = buildShortTermMemory(conversation.messages);
+      conversation.lastMessageAt = new Date();
+
+      if (!conversation.title || conversation.title === 'Cuoc tro chuyen moi') {
+        conversation.title = createConversationTitle(content);
+      }
+
+      await conversation.save();
+      shortTermMemory = conversation.memory.shortTerm;
+      longTermMemory = conversation.memory.longTerm;
+    } else {
+      shortTermMemory = buildShortTermMemory([
+        ...guestMessages,
+        {
+          role: 'user',
+          content,
+          citations: [],
+          createdAt: new Date(),
+        },
+      ]);
     }
-
-    conversation.messages.push({
-      role: 'user',
-      content,
-      citations: [],
-      createdAt: new Date(),
-    });
-
-    conversation.memory.longTerm = buildLongTermMemory(dbUser);
-    conversation.memory.shortTerm = buildShortTermMemory(conversation.messages);
-    conversation.lastMessageAt = new Date();
-
-    if (!conversation.title || conversation.title === 'Cuoc tro chuyen moi') {
-      conversation.title = createConversationTitle(content);
-    }
-
-    await conversation.save();
 
     const retrievedDocuments = await retrieveKnowledge(content, role);
+    const citations = retrievedDocuments.map((doc) => ({
+      title: doc.title,
+      source: doc.source,
+      excerpt: doc.excerpt,
+      score: doc.score,
+    }));
     const promptMessages = buildPromptMessages({
       question: content,
-      shortTermMemory: conversation.memory.shortTerm,
-      longTermMemory: conversation.memory.longTerm,
+      shortTermMemory,
+      longTermMemory,
       documents: retrievedDocuments,
       role,
     });
@@ -81,23 +121,20 @@ export async function POST(req) {
               controller.enqueue(encoder.encode(token));
             },
             async onComplete(output) {
-              conversation.messages.push({
-                role: 'assistant',
-                content: output,
-                citations: retrievedDocuments.map((doc) => ({
-                  title: doc.title,
-                  source: doc.source,
-                  excerpt: doc.excerpt,
-                  score: doc.score,
-                })),
-                createdAt: new Date(),
-              });
+              if (conversation) {
+                conversation.messages.push({
+                  role: 'assistant',
+                  content: output,
+                  citations,
+                  createdAt: new Date(),
+                });
 
-              conversation.memory.shortTerm = buildShortTermMemory(
-                conversation.messages
-              );
-              conversation.lastMessageAt = new Date();
-              await conversation.save();
+                conversation.memory.shortTerm = buildShortTermMemory(
+                  conversation.messages
+                );
+                conversation.lastMessageAt = new Date();
+                await conversation.save();
+              }
             },
           });
 
@@ -114,7 +151,8 @@ export async function POST(req) {
         'Content-Type': 'text/plain; charset=utf-8',
         'Cache-Control': 'no-cache, no-transform',
         Connection: 'keep-alive',
-        'X-Conversation-Id': conversation._id.toString(),
+        'X-Assistant-Mode': isGuest ? 'guest' : 'account',
+        ...(conversation ? { 'X-Conversation-Id': conversation._id.toString() } : {}),
       },
     });
   } catch (error) {

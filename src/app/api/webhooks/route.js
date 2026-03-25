@@ -68,7 +68,7 @@ export async function POST(req) {
         email_addresses,
         username
       );
-      if (user && eventType === 'user.created') {
+      if (user) {
         try {
           await clerkClient.users.updateUserMetadata(id, {
             publicMetadata: {

@@ -20,7 +20,6 @@ function getChromaHeaders() {
 
   return {
     'x-chroma-token': apiKey,
-    Authorization: `Bearer ${apiKey}`,
   };
 }
 
@@ -91,9 +90,7 @@ export function getAccessibleVisibilityFilter(role) {
   }
 
   return {
-    visibility: {
-      $in: ['public', 'authenticated'],
-    },
+    visibility: 'public',
   };
 }
 

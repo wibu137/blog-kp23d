@@ -19,6 +19,8 @@ export const DEFAULT_ROOT = 'knowledge-base';
 export const DEFAULT_CHUNK_SIZE = 1200;
 export const DEFAULT_CHUNK_OVERLAP = 200;
 export const DEFAULT_BATCH_SIZE = 25;
+export const CHROMA_UNAVAILABLE_MESSAGE =
+  'Khong ket noi duoc toi Chroma. Hay kiem tra CHROMA_URL/CHROMA_HOST va dam bao server Chroma dang chay, sau do sync lai.';
 
 const OPENAI_EMBEDDINGS_URL = 'https://api.openai.com/v1/embeddings';
 
@@ -103,7 +105,6 @@ function getChromaHeaders() {
 
   return {
     'x-chroma-token': apiKey,
-    Authorization: `Bearer ${apiKey}`,
   };
 }
 
@@ -113,6 +114,17 @@ export function isChromaConfigured(collectionName) {
       (process.env.CHROMA_PATH ||
         process.env.CHROMA_URL ||
         process.env.CHROMA_HOST)
+  );
+}
+
+export function isChromaConnectionError(error) {
+  const name = String(error?.name || '');
+  const message = String(error?.message || '');
+
+  return (
+    name === 'ChromaConnectionError' ||
+    /Failed to connect to chromadb/i.test(message) ||
+    /ECONNREFUSED|ENOTFOUND|ETIMEDOUT|fetch failed/i.test(message)
   );
 }
 
@@ -459,6 +471,7 @@ export async function deleteKnowledgeDocument(source, options = {}) {
   const absolutePath = resolveKnowledgeSourcePath(rootDir, source);
   let removedFile = false;
   let removedChroma = false;
+  let warning = '';
 
   if (options.removeFile !== false) {
     try {
@@ -470,16 +483,24 @@ export async function deleteKnowledgeDocument(source, options = {}) {
   }
 
   if (isChromaConfigured(options.collectionName)) {
-    const collection = await getCollection(options.collectionName);
-    await collection.delete({
-      where: {
-        source,
-      },
-    });
-    removedChroma = true;
+    try {
+      const collection = await getCollection(options.collectionName);
+      await collection.delete({
+        where: {
+          source,
+        },
+      });
+      removedChroma = true;
+    } catch (error) {
+      if (!isChromaConnectionError(error)) {
+        throw error;
+      }
+
+      warning = CHROMA_UNAVAILABLE_MESSAGE;
+    }
   }
 
-  return { removedFile, removedChroma };
+  return { removedFile, removedChroma, warning };
 }
 
 export async function loadKnowledgeChunks(source, options = {}) {
@@ -540,7 +561,18 @@ export async function getKnowledgeDocumentsOverview(options = {}) {
   }
 
   const localMap = new Map(localDocuments.map((doc) => [doc.source, doc]));
-  const remoteMap = await getCollectionSourceIndex(options.collectionName, false);
+  let remoteMap = new Map();
+  let warning = '';
+
+  try {
+    remoteMap = await getCollectionSourceIndex(options.collectionName, false);
+  } catch (error) {
+    if (!isChromaConnectionError(error)) {
+      throw error;
+    }
+
+    warning = CHROMA_UNAVAILABLE_MESSAGE;
+  }
 
   for (const [source, remote] of remoteMap.entries()) {
     const local = localMap.get(source);
@@ -591,6 +623,8 @@ export async function getKnowledgeDocumentsOverview(options = {}) {
     summary,
     rootDir,
     isChromaConfigured: isChromaConfigured(options.collectionName),
+    chromaReachable: !warning,
+    warning,
   };
 }
 

@@ -1,9 +1,11 @@
 import { loadEnvironment } from './lib/load-env.mjs';
 import {
+  CHROMA_UNAVAILABLE_MESSAGE,
   DEFAULT_BATCH_SIZE,
   DEFAULT_CHUNK_OVERLAP,
   DEFAULT_CHUNK_SIZE,
   DEFAULT_ROOT,
+  isChromaConnectionError,
   syncKnowledgeBase,
 } from '../src/lib/knowledge/sync.mjs';
 
@@ -94,6 +96,10 @@ async function main() {
 }
 
 main().catch((error) => {
+  if (isChromaConnectionError(error)) {
+    console.error(CHROMA_UNAVAILABLE_MESSAGE);
+  }
+
   console.error('Ingest that bai:', error);
   process.exitCode = 1;
 });

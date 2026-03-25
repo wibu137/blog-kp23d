@@ -2,11 +2,21 @@ import { auth } from '@clerk/nextjs/server';
 import { connect } from '../mongodb/mongoose';
 import User from '../models/user.model';
 
-export async function requireAssistantUser() {
+export async function getAssistantSession(options = {}) {
+  const { requireAuth = false } = options;
   const { userId } = await auth();
 
   if (!userId) {
-    throw new Error('UNAUTHORIZED');
+    if (requireAuth) {
+      throw new Error('UNAUTHORIZED');
+    }
+
+    return {
+      clerkId: '',
+      role: 'guest',
+      dbUser: null,
+      isGuest: true,
+    };
   }
 
   await connect();
@@ -18,5 +28,10 @@ export async function requireAssistantUser() {
     clerkId: userId,
     role,
     dbUser,
+    isGuest: false,
   };
+}
+
+export async function requireAssistantUser() {
+  return getAssistantSession({ requireAuth: true });
 }

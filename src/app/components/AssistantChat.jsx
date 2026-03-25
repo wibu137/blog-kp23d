@@ -5,9 +5,9 @@ import Link from 'next/link';
 import { HiOutlinePlus, HiOutlineSparkles } from 'react-icons/hi2';
 
 const defaultSuggestions = [
-  'Tóm tắt bài viết mới nhất trên blog',
-  'Cho mình biết chủ đề nổi bật của KP23',
-  'Tìm bài viết liên quan đến môi trường',
+  'Tom tat bai viet moi nhat tren blog',
+  'Blog KP23 dang noi bat chu de nao?',
+  'Cho minh thong tin lien quan den moi truong',
 ];
 
 function formatTime(value) {
@@ -31,14 +31,17 @@ function CitationList({ citations = [] }) {
   return (
     <div className='mt-3 rounded-2xl border border-emerald-100 bg-emerald-50/70 p-3 text-xs text-slate-600'>
       <p className='font-semibold uppercase tracking-[0.2em] text-emerald-700'>
-        Nguồn tham chiếu
+        Nguon tham chieu
       </p>
       <div className='mt-2 space-y-2'>
         {citations.map((citation, index) => {
           const isInternalLink = citation.source?.startsWith('/');
 
           return (
-            <div key={`${citation.source}-${index}`} className='rounded-xl bg-white p-3 shadow-sm'>
+            <div
+              key={`${citation.source}-${index}`}
+              className='rounded-xl bg-white p-3 shadow-sm'
+            >
               <p className='font-semibold text-slate-800'>{citation.title}</p>
               <p className='mt-1 line-clamp-2'>{citation.excerpt}</p>
               {isInternalLink ? (
@@ -87,11 +90,21 @@ function MessageBubble({ message }) {
   );
 }
 
+function GuestNotice() {
+  return (
+    <div className='rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800'>
+      Che do guest dang bat. Chatbot chi tra loi tu tai lieu public danh cho
+      khach.
+    </div>
+  );
+}
+
 export default function AssistantChat() {
   const [conversations, setConversations] = useState([]);
   const [activeConversationId, setActiveConversationId] = useState('');
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState('');
+  const [isGuestMode, setIsGuestMode] = useState(false);
   const [isLoadingList, setIsLoadingList] = useState(true);
   const [isLoadingConversation, setIsLoadingConversation] = useState(false);
   const [isStreaming, setIsStreaming] = useState(false);
@@ -119,9 +132,22 @@ export default function AssistantChat() {
       const payload = await response.json();
 
       if (!response.ok) {
-        throw new Error(payload.error || 'Không thể tải danh sách hội thoại.');
+        if (response.status === 401) {
+          setIsGuestMode(true);
+          setConversations([]);
+          setActiveConversationId('');
+
+          if (!nextActiveId) {
+            setMessages([]);
+          }
+
+          return;
+        }
+
+        throw new Error(payload.error || 'Khong the tai danh sach hoi thoai.');
       }
 
+      setIsGuestMode(false);
       const list = payload.conversations || [];
       setConversations(list);
 
@@ -155,7 +181,7 @@ export default function AssistantChat() {
       const payload = await response.json();
 
       if (!response.ok) {
-        throw new Error(payload.error || 'Không thể tải hội thoại.');
+        throw new Error(payload.error || 'Khong the tai hoi thoai.');
       }
 
       setMessages(payload.conversation?.messages || []);
@@ -179,7 +205,7 @@ export default function AssistantChat() {
     const payload = await response.json();
 
     if (!response.ok) {
-      throw new Error(payload.error || 'Không thể tạo hội thoại mới.');
+      throw new Error(payload.error || 'Khong the tao hoi thoai moi.');
     }
 
     const conversation = payload.conversation;
@@ -200,7 +226,14 @@ export default function AssistantChat() {
 
   async function handleCreateConversation() {
     setError('');
+
     try {
+      if (isGuestMode) {
+        setMessages([]);
+        setActiveConversationId('');
+        return;
+      }
+
       await createConversation();
     } catch (createError) {
       setError(createError.message);
@@ -232,6 +265,13 @@ export default function AssistantChat() {
       createdAt: new Date().toISOString(),
     };
 
+    const historyPayload = messages.map((message) => ({
+      role: message.role,
+      content: message.content,
+      citations: message.citations || [],
+      createdAt: message.createdAt,
+    }));
+
     setStreamingId(tempAssistantMessage.id);
     setMessages((current) => [...current, tempUserMessage, tempAssistantMessage]);
 
@@ -246,12 +286,13 @@ export default function AssistantChat() {
         body: JSON.stringify({
           conversationId,
           message: content,
+          messages: historyPayload,
         }),
       });
 
       if (!response.ok || !response.body) {
         const payload = await response.json().catch(() => ({}));
-        throw new Error(payload.error || 'Không thể nhận phản hồi từ AI.');
+        throw new Error(payload.error || 'Khong the nhan phan hoi tu AI.');
       }
 
       const headerConversationId = response.headers.get('X-Conversation-Id');
@@ -280,13 +321,16 @@ export default function AssistantChat() {
         );
       }
 
-      await loadConversations(conversationId || activeConversationId);
+      if (!isGuestMode) {
+        await loadConversations(conversationId || activeConversationId);
+      }
     } catch (sendError) {
       setError(sendError.message);
       setMessages((current) =>
         current.filter(
           (message) =>
-            message.id !== tempUserMessage.id && message.id !== tempAssistantMessage.id
+            message.id !== tempUserMessage.id &&
+            message.id !== tempAssistantMessage.id
         )
       );
       setDraft(content);
@@ -304,10 +348,11 @@ export default function AssistantChat() {
             KP23 Assistant
           </p>
           <h1 className='mt-2 text-2xl font-semibold text-slate-900'>
-            Chatbot nội bộ
+            Chatbot cho khach
           </h1>
           <p className='mt-2 text-sm leading-6 text-slate-600'>
-            Trả lời dựa trên knowledge base, có nhớ ngữ cảnh và streaming response.
+            Tra loi cau hoi cua khach dua tren tai lieu public va streaming
+            response.
           </p>
           <button
             type='button'
@@ -315,16 +360,22 @@ export default function AssistantChat() {
             className='mt-4 inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800'
           >
             <HiOutlinePlus className='h-4 w-4' />
-            Cuộc trò chuyện mới
+            Cuoc tro chuyen moi
           </button>
         </div>
 
         <div className='max-h-[520px] space-y-2 overflow-y-auto p-3'>
           {isLoadingList ? (
-            <p className='px-3 py-6 text-sm text-slate-500'>Đang tải hội thoại...</p>
+            <p className='px-3 py-6 text-sm text-slate-500'>
+              Dang tai hoi thoai...
+            </p>
+          ) : isGuestMode ? (
+            <p className='px-3 py-6 text-sm text-slate-500'>
+              Khach co the hoi ngay. Lich su chi duoc luu khi dang nhap.
+            </p>
           ) : conversations.length === 0 ? (
             <p className='px-3 py-6 text-sm text-slate-500'>
-              Chưa có hội thoại nào. Hãy bắt đầu bằng một câu hỏi mới.
+              Chua co hoi thoai nao. Hay bat dau bang mot cau hoi moi.
             </p>
           ) : (
             conversations.map((conversation) => (
@@ -338,9 +389,11 @@ export default function AssistantChat() {
                     : 'bg-transparent text-slate-600 hover:bg-slate-50'
                 }`}
               >
-                <p className='line-clamp-1 text-sm font-semibold'>{conversation.title}</p>
+                <p className='line-clamp-1 text-sm font-semibold'>
+                  {conversation.title}
+                </p>
                 <p className='mt-1 line-clamp-2 text-xs leading-5 text-slate-500'>
-                  {conversation.preview || 'Chưa có tin nhắn'}
+                  {conversation.preview || 'Chua co tin nhan'}
                 </p>
                 <p className='mt-2 text-[11px] uppercase tracking-[0.2em] text-slate-400'>
                   {formatTime(conversation.lastMessageAt)}
@@ -359,16 +412,18 @@ export default function AssistantChat() {
             </div>
             <div>
               <p className='text-sm font-semibold text-slate-900'>
-                Trợ lý AI cho user của KP23&apos;s Blog
+                Tro ly AI cho khach cua KP23&apos;s Blog
               </p>
               <p className='text-xs text-slate-500'>
-                Chỉ trả lời dựa trên tài liệu được cung cấp
+                Chi tra loi dua tren tai lieu cong khai duoc cung cap
               </p>
             </div>
           </div>
         </div>
 
         <div className='flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-6'>
+          {isGuestMode ? <GuestNotice /> : null}
+
           {error ? (
             <div className='rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700'>
               {error}
@@ -377,26 +432,28 @@ export default function AssistantChat() {
 
           {isLoadingConversation ? (
             <div className='rounded-2xl border border-slate-200 bg-white px-4 py-6 text-sm text-slate-500'>
-              Đang tải nội dung hội thoại...
+              Dang tai noi dung hoi thoai...
             </div>
           ) : messages.length === 0 ? (
             <div className='grid gap-4 lg:grid-cols-[1.2fr_0.8fr]'>
               <div className='rounded-[28px] border border-white/70 bg-white px-5 py-6 shadow-sm'>
                 <p className='text-sm font-semibold uppercase tracking-[0.3em] text-emerald-700'>
-                  Cách hoạt động
+                  Cach hoat dong
                 </p>
                 <h2 className='mt-3 text-3xl font-semibold leading-tight text-slate-900'>
-                  Hỏi đáp từ knowledge base, có bộ nhớ và có streaming
+                  Hoi dap cho khach tu knowledge base public
                 </h2>
                 <p className='mt-4 text-sm leading-7 text-slate-600'>
-                  Chatbot này chỉ được phép tổng hợp từ tài liệu blog hoặc dữ liệu trong
-                  Chroma. Nếu knowledge base chưa có thông tin, hệ thống sẽ trả lời
-                  rằng không đủ căn cứ thay vì tự suy đoán.
+                  Chatbot nay chi tong hop tu tai lieu public trong Chroma hoac
+                  cac bai viet tren blog. Neu khong du thong tin, he thong se
+                  noi ro thay vi tu suy doan.
                 </p>
               </div>
 
               <div className='rounded-[28px] border border-emerald-100 bg-[linear-gradient(160deg,_rgba(16,185,129,0.08),_rgba(255,255,255,1))] p-5'>
-                <p className='text-sm font-semibold text-slate-900'>Gợi ý câu hỏi</p>
+                <p className='text-sm font-semibold text-slate-900'>
+                  Goi y cau hoi
+                </p>
                 <div className='mt-4 space-y-3'>
                   {defaultSuggestions.map((suggestion) => (
                     <button
@@ -412,12 +469,14 @@ export default function AssistantChat() {
               </div>
             </div>
           ) : (
-            messages.map((message) => <MessageBubble key={message.id} message={message} />)
+            messages.map((message) => (
+              <MessageBubble key={message.id} message={message} />
+            ))
           )}
 
           {isStreaming && streamingId ? (
             <p className='text-xs uppercase tracking-[0.25em] text-emerald-700'>
-              Đang streaming phản hồi...
+              Dang streaming phan hoi...
             </p>
           ) : null}
 
@@ -435,20 +494,20 @@ export default function AssistantChat() {
             <textarea
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
-              placeholder='Nhập câu hỏi về nội dung blog, tài liệu hoặc knowledge base...'
+              placeholder='Nhap cau hoi cua khach ve blog, san pham hoac knowledge base...'
               rows={3}
               className='w-full resize-none border-0 bg-transparent px-2 py-2 text-sm leading-7 text-slate-800 outline-none placeholder:text-slate-400'
             />
             <div className='mt-3 flex items-center justify-between gap-3'>
               <p className='text-xs text-slate-400'>
-                Không bịa thông tin. Nếu không có dữ liệu, chatbot sẽ nói rõ.
+                Neu khong co du lieu, chatbot se noi ro.
               </p>
               <button
                 type='submit'
                 disabled={isStreaming || !draft.trim()}
                 className='rounded-full bg-gradient-to-r from-emerald-600 to-teal-500 px-5 py-2.5 text-sm font-medium text-white shadow-lg shadow-emerald-500/20 transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-60'
               >
-                {isStreaming ? 'Đang gửi...' : 'Gửi'}
+                {isStreaming ? 'Dang gui...' : 'Gui'}
               </button>
             </div>
           </form>

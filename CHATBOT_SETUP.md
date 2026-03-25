@@ -36,6 +36,8 @@ CHROMA_SSL=false
 
 ## Ingest files into Chroma
 
+Luu y: upload/sync chi ingest duoc khi server Chroma dang chay va truy cap duoc tu `CHROMA_URL` hoac `CHROMA_HOST`.
+
 Dat file vao [knowledge-base](d:/blog-kp23/knowledge-base):
 
 - [public](d:/blog-kp23/knowledge-base/public): everyone

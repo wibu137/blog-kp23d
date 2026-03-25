@@ -1,6 +1,8 @@
 import { requireAdminUser } from '../../../../lib/knowledge/admin';
 import {
+  CHROMA_UNAVAILABLE_MESSAGE,
   isChromaConfigured,
+  isChromaConnectionError,
   saveUploadedKnowledgeFiles,
   syncKnowledgeBase,
 } from '../../../../lib/knowledge/sync.mjs';
@@ -39,18 +41,32 @@ export async function POST(req) {
       });
     }
 
-    const summary = await syncKnowledgeBase({
-      filePaths: savedFiles,
-      force: true,
-      cleanupMissing: false,
-    });
+    try {
+      const summary = await syncKnowledgeBase({
+        filePaths: savedFiles,
+        force: true,
+        cleanupMissing: false,
+      });
 
-    return Response.json({
-      uploaded: savedFiles.length,
-      savedFiles: displayFiles,
-      synced: true,
-      summary,
-    });
+      return Response.json({
+        uploaded: savedFiles.length,
+        savedFiles: displayFiles,
+        synced: true,
+        summary,
+      });
+    } catch (error) {
+      if (isChromaConnectionError(error)) {
+        return Response.json({
+          uploaded: savedFiles.length,
+          savedFiles: displayFiles,
+          synced: false,
+          message: `${CHROMA_UNAVAILABLE_MESSAGE} File da duoc luu vao knowledge-base, nhung chua ingest vao Chroma.`,
+          warning: CHROMA_UNAVAILABLE_MESSAGE,
+        });
+      }
+
+      throw error;
+    }
   } catch (error) {
     if (error.message === 'UNAUTHORIZED') {
       return Response.json({ message: 'Unauthorized' }, { status: 401 });

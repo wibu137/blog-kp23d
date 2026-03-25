@@ -24,7 +24,7 @@ export function buildPromptMessages({
     },
     {
       role: 'system',
-      content: `Vai tro truy cap hien tai: ${role}. Neu la user thuong, chi duoc phep dua tren tai lieu public.`,
+      content: `Vai tro truy cap hien tai: ${role}. Neu khong phai admin, chi duoc phep dua tren tai lieu public.`,
     },
     {
       role: 'system',

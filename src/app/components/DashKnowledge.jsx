@@ -63,12 +63,13 @@ export default function DashKnowledge() {
     pending: 0,
     orphaned: 0,
   });
-  const [visibility, setVisibility] = useState('authenticated');
+  const [visibility, setVisibility] = useState('public');
   const [selectedFiles, setSelectedFiles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [syncingMode, setSyncingMode] = useState('');
   const [message, setMessage] = useState('');
+  const [warning, setWarning] = useState('');
   const [error, setError] = useState('');
   const [showChunksModal, setShowChunksModal] = useState(false);
   const [activeSource, setActiveSource] = useState('');
@@ -86,6 +87,7 @@ export default function DashKnowledge() {
     try {
       setLoading(true);
       setError('');
+      setWarning('');
       const res = await fetch('/api/knowledge/documents', {
         cache: 'no-store',
       });
@@ -105,6 +107,7 @@ export default function DashKnowledge() {
           orphaned: 0,
         }
       );
+      setWarning(data.warning || '');
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -124,6 +127,7 @@ export default function DashKnowledge() {
       setUploading(true);
       setError('');
       setMessage('');
+      setWarning('');
 
       const formData = new FormData();
       formData.append('visibility', visibility);
@@ -159,8 +163,9 @@ export default function DashKnowledge() {
       setMessage(
         data.synced
           ? `Da upload ${data.uploaded} file va ingest ngay vao Chroma.`
-          : data.message || 'Da upload file vao knowledge-base.'
+          : `Da luu ${data.uploaded} file vao knowledge-base.`
       );
+      setWarning(data.synced ? '' : data.warning || data.message || '');
       await loadDocuments();
     } catch (uploadError) {
       setError(uploadError.message);
@@ -174,6 +179,7 @@ export default function DashKnowledge() {
       setSyncingMode(mode);
       setError('');
       setMessage('');
+      setWarning('');
 
       const res = await fetch('/api/knowledge/sync', {
         method: 'POST',
@@ -185,6 +191,11 @@ export default function DashKnowledge() {
       const data = await res.json();
 
       if (!res.ok) {
+        if (res.status === 503) {
+          setWarning(data.message || 'Chroma tam thoi chua san sang.');
+          return;
+        }
+
         throw new Error(data.message || 'Sync that bai.');
       }
 
@@ -200,6 +211,7 @@ export default function DashKnowledge() {
         ? `Da xu ly ${data.summary.processed} file, ingest ${data.summary.ingested}, bo qua ${data.summary.skipped}, removed ${data.summary.removed}.`
         : 'Sync hoan tat.';
       setMessage(summaryText);
+      setWarning(data.warning || '');
       await loadDocuments();
     } catch (syncError) {
       setError(syncError.message);
@@ -215,6 +227,7 @@ export default function DashKnowledge() {
       setLoadingChunks(true);
       setChunks([]);
       setError('');
+      setWarning('');
 
       const res = await fetch('/api/knowledge/chunks', {
         method: 'POST',
@@ -250,6 +263,7 @@ export default function DashKnowledge() {
       setDeletingSource(source);
       setError('');
       setMessage('');
+      setWarning('');
 
       const res = await fetch('/api/knowledge/documents', {
         method: 'DELETE',
@@ -265,6 +279,7 @@ export default function DashKnowledge() {
       }
 
       setMessage(`Da xoa ${source} khoi knowledge base.`);
+      setWarning(data.warning || '');
       await loadDocuments();
     } catch (deleteError) {
       setError(deleteError.message);
@@ -318,7 +333,8 @@ export default function DashKnowledge() {
         <div className='rounded-2xl border bg-white p-5 shadow-sm dark:bg-gray-800'>
           <h2 className='text-lg font-semibold'>Upload tai lieu</h2>
           <p className='mt-2 text-sm text-gray-500'>
-            Upload file vao `knowledge-base` va ingest ngay vao Chroma.
+            Upload file vao `knowledge-base` va ingest ngay vao Chroma. De chatbot
+            tra loi cho khach, hay uu tien de visibility la `public`.
           </p>
 
           <form className='mt-5 space-y-4' onSubmit={handleUpload}>
@@ -408,6 +424,12 @@ export default function DashKnowledge() {
           {error ? (
             <Alert color='failure' className='mt-4'>
               {error}
+            </Alert>
+          ) : null}
+
+          {warning ? (
+            <Alert color='warning' className='mt-4'>
+              {warning}
             </Alert>
           ) : null}
 

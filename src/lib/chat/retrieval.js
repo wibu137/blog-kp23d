@@ -1,6 +1,7 @@
 import { IncludeEnum, getAccessibleVisibilityFilter, getChromaCollection, isChromaConfigured } from './chroma';
 import { createEmbeddings } from './openai-embeddings';
 import Post from '../models/post.model';
+import { connect } from '../mongodb/mongoose';
 import { DEFAULT_RETRIEVAL_LIMIT } from './constants';
 import { stripHtml, truncateWords } from './utils';
 
@@ -40,6 +41,8 @@ async function queryChroma(query, role) {
 }
 
 async function queryLocalPosts(query) {
+  await connect();
+
   const posts = await Post.find({
     $or: [
       { title: { $regex: query, $options: 'i' } },

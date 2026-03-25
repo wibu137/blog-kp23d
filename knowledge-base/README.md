@@ -16,6 +16,8 @@ Dat tai lieu nguon vao day de ingest len Chroma.
 
 ## Ingest
 
+Luu y: can bat server Chroma truoc khi sync hoac upload+ingest, neu khong file chi duoc luu local trong `knowledge-base/` ma chatbot se chua tra loi duoc theo tai lieu moi.
+
 ```bash
 node scripts/ingest-knowledge-base.mjs --dry-run
 node scripts/ingest-knowledge-base.mjs --reset

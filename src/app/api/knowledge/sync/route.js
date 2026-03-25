@@ -1,5 +1,9 @@
 import { requireAdminUser } from '../../../../lib/knowledge/admin';
-import { syncKnowledgeBase } from '../../../../lib/knowledge/sync.mjs';
+import {
+  CHROMA_UNAVAILABLE_MESSAGE,
+  isChromaConnectionError,
+  syncKnowledgeBase,
+} from '../../../../lib/knowledge/sync.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -20,6 +24,10 @@ export async function POST(req) {
   } catch (error) {
     if (error.message === 'UNAUTHORIZED') {
       return Response.json({ message: 'Unauthorized' }, { status: 401 });
+    }
+
+    if (isChromaConnectionError(error)) {
+      return Response.json({ message: CHROMA_UNAVAILABLE_MESSAGE }, { status: 503 });
     }
 
     console.error('Knowledge sync failed:', error);
