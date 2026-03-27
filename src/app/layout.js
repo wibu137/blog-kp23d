@@ -6,7 +6,7 @@ import ThemeCom from './components/ThemeCom';
 import { ClerkProvider } from '@clerk/nextjs';
 import { ThemeModeScript } from 'flowbite-react';
 import Footer from './components/Footer';
-
+import ChatBox from './components/ChatBox';
 const beVietnamPro = Be_Vietnam_Pro({
   subsets: ['latin', 'vietnamese'],
   variable: '--font-sans',
@@ -37,8 +37,11 @@ export default function RootLayout({ children }) {
           <ThemeProvider>
             <ThemeCom>
               <Header />
+
               {children}
-              <Footer />
+
+              <Footer /> <ChatBox />
+
             </ThemeCom>
           </ThemeProvider>
         </body>
