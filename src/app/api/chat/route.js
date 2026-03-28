@@ -1,29 +1,33 @@
-import { NextResponse } from 'next/server';
-import OpenAI from 'openai';
+import OpenAI from "openai";
 
-const client = new OpenAI({
+const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
 
 export async function POST(req) {
   try {
-    // Lấy toàn bộ lịch sử tin nhắn từ request body
     const { messages } = await req.json();
 
-    // Lấy tin nhắn cuối cùng của người dùng
-    const userMessage = messages[messages.length - 1];
-
-    const completion = await client.chat.completions.create({
-      model: 'gpt-4o-mini', // Sử dụng model mới hơn và tiết kiệm hơn
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o-mini", // model ổn định
       messages: [
-        { role: 'system', content: 'Bạn là một trợ lý AI hữu ích cho blog KP23.' },
-        ...messages, // Gửi toàn bộ lịch sử chat để AI có ngữ cảnh
+        {
+          role: "system",
+          content: "Bạn là trợ lý AI của blog KP23, trả lời ngắn gọn, dễ hiểu.",
+        },
+        ...messages,
       ],
     });
 
-    return NextResponse.json({ message: completion.choices[0].message });
+    return Response.json({
+      message: response.choices[0].message,
+    });
   } catch (error) {
-    console.error('Lỗi từ API chat:', error);
-    return NextResponse.json({ error: 'Lỗi server AI' }, { status: 500 });
+    console.error("API ERROR:", error);
+
+    return Response.json(
+      { message: { content: "❌ Lỗi server AI" } },
+      { status: 500 }
+    );
   }
 }
